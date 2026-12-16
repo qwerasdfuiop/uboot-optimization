@@ -1,0 +1,17 @@
+--- a/drivers/timer/omap-timer.c
++++ b/drivers/timer/omap-timer.c
+@@ -63,9 +63,14 @@
+ 
+ 	uc_priv->clock_rate /= (2 << SYS_PTV);
+ 
++	/* Preserve the running timer across relocation */
++	if (gd->flags & GD_FLG_RELOC)
++		return 0;
++
+ 	/* start the counter ticking up, reload value on overflow */
+ 	writel(0, &priv->regs->tldr);
+ 	writel(0, &priv->regs->tcrr);
++
+ 	/* enable timer */
+ 	writel((SYS_PTV << 2) | TCLR_PRE_EN | TCLR_AUTO_RELOAD |
+ 	       TCLR_START, &priv->regs->tclr);

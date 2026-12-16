@@ -1,0 +1,8 @@
+# Local backups and binaries
+/backup/
+
+# Editor temporary files
+*.swp
+*.swo
+*~
+.vscode/

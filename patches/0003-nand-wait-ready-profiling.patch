@@ -1,0 +1,60 @@
+--- a/drivers/mtd/nand/raw/nand_base.c
++++ b/drivers/mtd/nand/raw/nand_base.c
+@@ -531,23 +531,40 @@
+  *
+  * Wait for the ready pin after a command, and warn if a timeout occurs.
+  */
+-void nand_wait_ready(struct mtd_info *mtd)
+-{
+-	struct nand_chip *chip = mtd_to_nand(mtd);
+-	u32 timeo = (CONFIG_SYS_HZ * 400) / 1000;
+-	u32 time_start;
+-
+-	time_start = get_timer(0);
+-	/* Wait until command is processed or timeout occurs */
+-	while (get_timer(time_start) < timeo) {
+-		if (chip->dev_ready)
+-			if (chip->dev_ready(mtd))
+-				break;
+-	}
+-
+-	if (!chip->dev_ready(mtd))
+-		pr_warn("timeout while waiting for chip to become ready\n");
+-}
++ void nand_wait_ready(struct mtd_info *mtd)
++ {
++	 struct nand_chip *chip = mtd_to_nand(mtd);
++	 u32 timeo = (CONFIG_SYS_HZ * 400) / 1000;
++	 u32 time_start;
++ 
++	 /* Profiling */
++	 u32 elapsed;
++	 int ready = 0;
++	 int final_ready;
++ 
++	 time_start = get_timer(0);
++ 
++	 while (get_timer(time_start) < timeo) {
++		 if (chip->dev_ready) {
++			 if (chip->dev_ready(mtd)) {
++				 ready = 1;
++				 break;
++			 }
++		 }
++	 }
++ 
++	 /* Profiling */
++	 elapsed = get_timer(time_start);
++	 final_ready = chip->dev_ready(mtd);
++ 
++	 printf("\n[PROFILE] nand_wait_ready\n");
++	 printf("elapsed     : %u ms\n", elapsed);
++	 printf("exit reason : %s\n", ready ? "READY" : "TIMEOUT");
++	 printf("dev_ready   : 0x%x\n", final_ready);
++ 
++	 if (!final_ready)
++		 pr_warn("timeout while waiting for chip to become ready\n");
++ }
+ EXPORT_SYMBOL_GPL(nand_wait_ready);
+ 
+ /**

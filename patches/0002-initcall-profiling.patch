@@ -1,0 +1,167 @@
+--- a/lib/initcall.c
++++ b/lib/initcall.c
+@@ -8,9 +8,76 @@
+ #include <log.h>
+ #include <relocate.h>
+ #include <asm/global_data.h>
++#include <time.h>
++#include <div64.h>
++#include <stdio.h>
+ 
+ DECLARE_GLOBAL_DATA_PTR;
+ 
++#define INITCALL_PROFILE_MAX 64
++
++struct initcall_profile {
++    ulong addr;
++    u64 ticks;
++    int event;
++};
++
++static struct initcall_profile profiles[INITCALL_PROFILE_MAX];
++static int profile_count;
++static bool profile_enabled;
++
++void initcall_profile_start(void);
++void initcall_profile_stop(void);
++void initcall_profile_print(void);
++
++void initcall_profile_start(void)
++{
++    profile_count = 0;
++    profile_enabled = true;
++}
++
++void initcall_profile_stop(void)
++{
++    profile_enabled = false;
++}
++
++void initcall_profile_print(void)
++{
++    ulong rate = get_tbclk();
++    u64 total = 0;
++    int i;
++
++    if (!rate)
++        return;
++
++    printf("\n===== Initcall Profiling =====\n");
++    printf("Timer rate: %lu Hz\n", rate);
++    printf("Address     Ticks       Time(us)\n");
++
++    for (i = 0; i < profile_count; i++) {
++        u64 us = profiles[i].ticks * 1000000ULL;
++
++        do_div(us, rate);
++
++        if (profiles[i].event)
++            printf("Event %-5d", profiles[i].event);
++        else
++            printf("0x%08lx ", profiles[i].addr);
++
++        printf("%10llu %10llu\n",
++               (unsigned long long)profiles[i].ticks,
++               (unsigned long long)us);
++
++        total += profiles[i].ticks;
++    }
++
++    total *= 1000000ULL;
++    do_div(total, rate);
++
++    printf("Total: %llu us\n", (unsigned long long)total);
++    printf("==============================\n");
++}
++
+ static ulong calc_reloc_ofs(void)
+ {
+ #ifdef CONFIG_EFI_APP
+@@ -54,6 +121,9 @@
+ 	enum event_t type;
+ 	init_fnc_t func;
+ 	int ret = 0;
++	u64 start = 0;
++        u64 end;
++        bool measuring;
+ 
+ 	for (ptr = init_sequence; func = *ptr, func; ptr++) {
+ 		reloc_ofs = calc_reloc_ofs();
+@@ -71,7 +141,25 @@
+ 			debug("initcall: %p\n", (char *)func - reloc_ofs);
+ 		}
+ 
++		measuring = (gd->flags & GD_FLG_RELOC) &&
++		profile_enabled &&
++		profile_count < INITCALL_PROFILE_MAX;
++
++		if (measuring)
++			start = get_ticks();
++
+ 		ret = type ? event_notify_null(type) : func();
++
++		if (measuring && profile_enabled) {
++			end = get_ticks();
++
++		profiles[profile_count].addr = type ? 0 : (ulong)func - reloc_ofs;
++		profiles[profile_count].ticks = end - start;
++		profiles[profile_count].event = type;
++
++		profile_count++;
++		}
++
+ 		if (ret)
+ 			break;
+ 	}
+--- a/common/board_r.c
++++ b/common/board_r.c
+@@ -68,6 +68,10 @@
+ #include <asm-generic/gpio.h>
+ #include <relocate.h>
+ 
++extern void initcall_profile_start(void);
++extern void initcall_profile_stop(void);
++extern void initcall_profile_print(void);
++
+ DECLARE_GLOBAL_DATA_PTR;
+ 
+ ulong monitor_flash_len;
+@@ -250,6 +254,8 @@
+ 	if (ret)
+ 		return ret;
+ 
++	initcall_profile_start();
++
+ 	return 0;
+ }
+ #endif
+@@ -494,13 +500,16 @@
+ #if defined(CONFIG_CMD_NET)
+ static int initr_net(void)
+ {
+-	puts("Net:   ");
+-	eth_initialize();
++    initcall_profile_stop();
++
++    puts("Net:   ");
++    eth_initialize();
++
+ #if defined(CONFIG_RESET_PHY_R)
+-	debug("Reset Ethernet PHY\n");
+-	reset_phy();
++    debug("Reset Ethernet PHY\n");
++    reset_phy();
+ #endif
+-	return 0;
++    return 0;
+ }
+ #endif
+ 
+@@ -572,6 +581,7 @@
+ 
+ static int run_main_loop(void)
+ {
++	initcall_profile_print();
+ #ifdef CONFIG_SANDBOX
+ 	sandbox_main_loop_init();
+ #endif

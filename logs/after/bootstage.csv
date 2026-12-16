@@ -1,0 +1,6 @@
+run,reset_ms,board_init_f_ms,dm_f_ms,board_init_r_ms,dm_r_ms,eth_common_init_ms,eth_initialize_ms,main_loop_ms,bootm_start_ms,boot_jump_linux_ms,start_kernel_ms
+1,0,0,0,150,167,312,337,350,3210,3247,3247
+2,0,0,0,150,168,313,337,351,3209,3246,3246
+3,0,0,0,150,167,312,337,350,3210,3247,3247
+4,0,0,0,150,167,312,337,350,3210,3247,3247
+5,0,0,0,150,167,312,337,350,3208,3245,3245
