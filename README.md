@@ -6,7 +6,7 @@
 
 I wanted to understand U-Boot initialization well enough to optimize it on real hardware. First, I traced a Bootstage measurement error to a timer reset after relocation. Once I could trust the timing data, I profiled individual initialization functions and found a 400 ms wait for a raw NAND device that the board does not have.
 
-Detailed reports in Korean · [Bootstage investigation](docs/bootstage-analysis.md) · [NAND timeout analysis](docs/nand-analysis.md) · [Benchmark results](docs/benchmark.md)
+Detailed technical reports · [Bootstage investigation](docs/en/bootstage-analysis.md) · [NAND timeout analysis](docs/en/nand-analysis.md) · [Benchmark results](docs/en/benchmark.md)
 
 ## Where did the time savings come from?
 
@@ -79,4 +79,4 @@ Start with a working Buildroot environment for BeagleBone Black and a bootable S
 5. Repeat steps 2–4 with the [NAND-disabled configuration](configs/uboot_nand_disabled.config). Verify that `CONFIG_CMD_NAND` is the only difference in enabled options between the builds.
 6. For each run, subtract the start mark from the end mark of each interval. Compare the mean interval durations and mean `main_loop` marks across configurations.
 
-The [before CSV](logs/before/bootstage.csv) and [after CSV](logs/after/bootstage.csv) contain marks transcribed from Bootstage output. The [benchmark report in Korean](docs/benchmark.md) includes individual readings and variability.
+The [before CSV](logs/before/bootstage.csv) and [after CSV](logs/after/bootstage.csv) contain marks transcribed from Bootstage output. The [benchmark report](docs/en/benchmark.md) includes individual readings and variability.
